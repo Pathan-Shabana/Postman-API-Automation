@@ -1,0 +1,798 @@
+{
+  "info": {
+    "_postman_id": "d140deb9-8790-4684-acfd-5bfe59b90761",
+    "name": "Customer Account Lifecycle – E2E API Automation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60296587",
+    "_collection_link": "https://go.postman.co/collection/60296587-d140deb9-8790-4684-acfd-5bfe59b90761?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1-Createauser",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else {",
+              "    pm.variables.set(\"userId\", pm.response.json().id);",
+              "    const tasks = [",
+              "    {",
+              "        title: \"Verify customer documents\",",
+              "        status: \"todo\",",
+              "        priority: \"high\"",
+              "    },",
+              "    {",
+              "        title: \"Review customer application\",",
+              "        status: \"in_progress\",",
+              "        priority: \"medium\"",
+              "    },",
+              "    {",
+              "        title: \"Send welcome email\",",
+              "        status: \"done\",",
+              "        priority: \"low\"",
+              "    },",
+              "    {",
+              "        title: \"Schedule follow-up call\",",
+              "        status: \"todo\",",
+              "        priority: \"high\"",
+              "    },",
+              "    {",
+              "        title: \"Verify customer address\",",
+              "        status: \"done\",",
+              "        priority: \"medium\"",
+              "    }",
+              "];",
+              "pm.variables.set(\"userTasks\",JSON.stringify(tasks))",
+              "",
+              "    ",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"name\" : \"Test User\",\r\n    \"status\":\"active\",\r\n    \"email\": \"{{$randomEmail}}\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/public/v3/users",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "users"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "2-CreatingTasksForAUser",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const userTasks = JSON.parse(pm.variables.get(\"userTasks\") || \"[]\");",
+              "",
+              "if(userTasks.length===0){",
+              "    pm.execution.skipRequest();",
+              "}",
+              "else{",
+              "    const task=userTasks.shift();",
+              "    pm.variables.set(\"taskTitle\",task.title);",
+              "    pm.variables.set(\"taskStatus\",task.status);",
+              "    pm.variables.set(\"taskPriority\",task.priority);",
+              "    pm.variables.set(\"userTasks\",JSON.stringify(userTasks));",
+              "",
+              "",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "//Check Status Code is 201",
+              "pm.test(\"Status Code is 201\",function(){",
+              "    pm.response.to.have.status(201);",
+              "})",
+              "//Check Task is assigned to the correct user",
+              "pm.test(\"Task is assigned to the correct user\",function(){",
+              "    pm.expect(pm.response.json().user_id).to.eql(pm.variables.get(\"userId\"));",
+              "})",
+              "//Check Correct title is assigned ",
+              "pm.test(\"Task has the correct title\",function(){",
+              "    pm.expect(pm.response.json().title).to.eql(pm.variables.get(\"taskTitle\"));",
+              "})",
+              "//Check if the task status is correct",
+              "pm.test(\"Task status is correct\",function(){",
+              "    pm.expect(pm.response.json().status).to.eql(pm.variables.get(\"taskStatus\"));",
+              "})",
+              "//check if the priority is correctly assigned",
+              "    pm.test(\"Task priority is correct\", function () {",
+              "        pm.expect(pm.response.json().priority).to.eql(pm.variables.get(\"taskPriority\"));",
+              "    })",
+              "var userTasks=JSON.parse(pm.variables.get(\"userTasks\") || \"[]\");",
+              "if (pm.response.code !== 201) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else if (userTasks.length > 0) {",
+              "    pm.execution.setNextRequest(pm.info.requestId);",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"user_id\" : \"{{userId}}\",\r\n    \"title\" : \"{{taskTitle}}\",\r\n    \"status\": \"{{taskStatus}}\",\r\n    \"priority\":\"{{taskPriority}}\"\r\n\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/public/v3/tasks",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "tasks"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "3-RetriveUserTasks",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const tasks = pm.response.json().data;",
+              "const userId = pm.variables.get(\"userId\");",
+              "",
+              "//Preserving all Task IDs for future use",
+              "const allTaskIDS=tasks.map(task => task.id);",
+              "pm.variables.set(\"allTaskIds\",JSON.stringify(allTaskIDS));",
+              "",
+              "// Verify response status code",
+              "pm.test(\"Status Code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Verify task count",
+              "pm.test(\"Number of tasks assigned is 5\", function () {",
+              "    pm.expect(tasks.length).to.eql(5);",
+              "});",
+              "",
+              "// Verify task ownership",
+              "pm.test(\"All tasks belong to the correct user\", function () {",
+              "    pm.expect(",
+              "        tasks.every(task => task.user_id === userId)",
+              "    ).to.be.true;",
+              "});",
+              "",
+              "// Filter tasks and extract IDs",
+              "const requiredTasks = tasks",
+              "    .filter(task => task.status === \"todo\" ",
+              "                 || task.status === \"in_progress\")",
+              "    .map(task => task.id);",
+              "",
+              "// Verify eligible task count",
+              "pm.test(\"Exactly 3 tasks qualify for update\", function () {",
+              "    pm.expect(requiredTasks.length).to.eql(3);",
+              "});",
+              "",
+              "// Store task IDs",
+              "pm.variables.set(\"taskIds\", JSON.stringify(requiredTasks));",
+              "// Preserve unfinished task IDs for final verification",
+              "pm.variables.set(\"originalTaskIds\", JSON.stringify(requiredTasks));"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseURL}}/public/v3/tasks?filter[user_id]={{userId}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "tasks"
+          ],
+          "query": [
+            {
+              "key": "filter[user_id]",
+              "value": "{{userId}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "4-UnAssignedTasks",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const taskIDS = JSON.parse(pm.variables.get(\"taskIds\") || \"[]\");",
+              "if(taskIDS.length===0){",
+              "    pm.execution.skipRequest();",
+              "}",
+              "else{",
+              "    const currentTaskId = taskIDS.shift();",
+              "    pm.variables.set(\"currentTaskId\", currentTaskId);",
+              "    pm.variables.set(\"taskIds\",JSON.stringify(taskIDS));",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData=pm.response.json();",
+              "const taskIDS = JSON.parse(pm.variables.get(\"taskIds\") || \"[]\");",
+              "//Validate Status Code is 200",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "})",
+              "//Validate the returned task ID matches the requested task ID",
+              "pm.test(\"Task ID matches\",function(){",
+              "    ",
+              "    pm.expect(jsonData.id).to.eql(pm.variables.get(\"currentTaskId\"));",
+              "})",
+              "//validate that the user id is null",
+              "pm.test(\"User Id is null\", function(){",
+              "    pm.expect(jsonData.user_id).to.eql(null);",
+              "})",
+              "if (pm.response.code !== 200 ||",
+              "    jsonData.id !== pm.variables.get(\"currentTaskId\") ||",
+              "    jsonData.user_id !== null) {",
+              "",
+              "    pm.execution.setNextRequest(null);",
+              "",
+              "} else if (taskIDS.length > 0) {",
+              "",
+              "    pm.execution.setNextRequest(pm.info.requestId);",
+              "",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"user_id\": null\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/public/v3/tasks/{{currentTaskId}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "tasks",
+            "{{currentTaskId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "5-DeactivateUser",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "//Check the status is 200",
+              "pm.test(\"Status Code should be 200\",function(){",
+              "    pm.response.to.have.status(200);",
+              "})",
+              "// Check Whether the user is correct",
+              "pm.test(\"User should be correct\",function()",
+              "{",
+              "    pm.expect(pm.response.json().id).to.eql(pm.variables.get(\"userId\"));",
+              "})",
+              "// Check whether the user is deactivated",
+              "pm.test(\"User should not be active\",function(){",
+              "    pm.expect(pm.response.json().status).to.eql(\"inactive\");",
+              "})"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"status\": \"inactive\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/public/v3/users/{{userId}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "users",
+            "{{userId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "6-VerifyUserIsDeactiavted",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Check whether the user is deactivated",
+              "",
+              "pm.test(\"User is deactiavted\",function(){",
+              "    pm.expect(pm.response.json().status).to.eql(\"inactive\");",
+              "})"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseURL}}/public/v3/users/{{userId}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "users",
+            "{{userId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "7-VerifyAssignedTasks",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData=pm.response.json()",
+              "var tasks=jsonData.data;",
+              "var userId=pm.variables.get(\"userId\");",
+              "// Check the number of tasks that are correct",
+              "pm.test(\"Check the number of tasks\", function () {",
+              "    pm.expect(tasks.length).to.eql(2);",
+              "    ",
+              "})",
+              "// Check the tasks are in done state",
+              "pm.test(\"Check the status is done\",function(){",
+              "    pm.expect(",
+              "        tasks.every(task => task.status === \"done\")",
+              "    ).to.be.true;",
+              "})",
+              "//Validate task ownership",
+              "pm.test(\"Check the task owner\",function(){",
+              "    pm.expect(tasks.every(task => task.user_id === userId)).to.be.true;",
+              "})"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseURL}}/public/v3/tasks?filter[user_id]={{userId}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "tasks"
+          ],
+          "query": [
+            {
+              "key": "filter[user_id]",
+              "value": "{{userId}}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "8-VerifyUnassignedTasks",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "//Take out the Required Task ID'set",
+              "var unassigned_task_ids=JSON.parse(pm.variables.get(\"originalTaskIds\") || \"[]\");",
+              "",
+              "if(unassigned_task_ids.length===0){",
+              "    pm.execution.skipRequest();",
+              "}",
+              "else{",
+              "    ",
+              "    const current_task_id=unassigned_task_ids.shift();",
+              "    pm.variables.set(\"current_task_id\",current_task_id);",
+              "    pm.variables.set(\"originalTaskIds\",JSON.stringify(unassigned_task_ids));",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const jsonData=pm.response.json();",
+              "var unassigned_task_ids = JSON.parse(",
+              "    pm.variables.get(\"originalTaskIds\") || \"[]\"",
+              ");",
+              "//Check the status code",
+              "pm.test(\"Status Code is 200\",function(){",
+              "    pm.response.to.have.status(200);",
+              "})",
+              "// Check the User_id is null",
+              "pm.test(\"user_id is null\",function(){",
+              "    pm.expect(jsonData.user_id).to.eql(null);",
+              "})",
+              "// Check the task id exists. ",
+              "pm.test(\"task exists\",function(){",
+              "    pm.expect(jsonData.id).to.eql(pm.variables.get(\"current_task_id\"));",
+              "})",
+              "// Check task status",
+              "pm.test(\"Task remains unfinished\", function () {",
+              "    pm.expect(pm.response.json().status)",
+              "      .to.be.oneOf([\"todo\", \"in_progress\"]);",
+              "});",
+              "",
+              "if(pm.response.code !== 200||jsonData.id!==pm.variables.get(\"current_task_id\")|| jsonData.user_id !== null || ![\"todo\",\"in_progress\"].includes(jsonData.status)){",
+              "    pm.execution.setNextRequest(null);",
+              "}",
+              "else if(unassigned_task_ids.length > 0){",
+              "    pm.execution.setNextRequest(pm.info.requestId);",
+              "    ",
+              "}",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseURL}}/public/v3/tasks/{{current_task_id}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "tasks",
+            "{{current_task_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "9-DeleteAllFiveTasks",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const allTaksIds=JSON.parse(pm.variables.get(\"allTaskIds\") ||\"[]\");",
+              "if(allTaksIds.length===0){",
+              "    pm.execution.skipRequest();",
+              "}",
+              "else{",
+              "    const current_task_id=allTaksIds.shift();",
+              "    pm.variables.set(\"current_task_id\",current_task_id);",
+              "    pm.variables.set(\"allTaskIds\",JSON.stringify(allTaksIds));",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "//Check the response code",
+              "pm.test(\"Status Code should be 204\",function(){",
+              "    pm.response.to.have.status(204);",
+              "})",
+              "const allTaskIds = JSON.parse(",
+              "    pm.variables.get(\"allTaskIds\") || \"[]\"",
+              ");",
+              "",
+              "if (pm.response.code !== 204) {",
+              "    pm.execution.setNextRequest(null);",
+              "} else if (allTaskIds.length > 0) {",
+              "    pm.execution.setNextRequest(pm.info.requestId);",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseURL}}/public/v3/tasks/{{current_task_id}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "tasks",
+            "{{current_task_id}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10-DeleteUser",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "//Check the status code",
+              "pm.test(\"Status Code is 204\",function(){",
+              "    pm.response.to.have.status(204);",
+              "})",
+              "//Validate empty response bodypm.test(\"Response body should be empty\"",
+              "pm.test(\"response body should be empty\",function () {",
+              "    pm.expect(pm.response.text()).to.eql(\"\");",
+              "});",
+              "if (pm.response.code !== 204) {",
+              "    pm.execution.setNextRequest(null);",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseURL}}/public/v3/users/{{userId}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "users",
+            "{{userId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11-VerifyUserIsDeleted",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "//Verify status code",
+              "pm.test(\"Status Code is 404\",function(){",
+              "    pm.response.to.have.status(404);    ",
+              "})"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "{{tokenID}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseURL}}/public/v3/users/{{userId}}",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "public",
+            "v3",
+            "users",
+            "{{userId}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
