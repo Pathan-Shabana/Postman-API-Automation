@@ -1,9 +1,17 @@
 pipeline {
     agent any
 
+    environment {
+        PATH = "C:\\Program Files\\PostmanCLI;${env.PATH}"
+    }
+
     stages {
         stage('Verify Postman CLI') {
             steps {
+                dir('reports') {
+                    deleteDir()
+                }
+
                 bat 'postman.cmd --version'
             }
         }
@@ -18,9 +26,8 @@ pipeline {
                 ]) {
                     bat '''
                         @echo off
+
                         if not exist reports mkdir reports
-                        if exist reports/ExecutionReport.html del reports\\ExecutionReport.html
-                        if exist reports/TestResults.xml del reports\\TestResults.xml
 
                         call postman.cmd collection run "collections/CustomerLifecycle.postman_collection.json" -e "environments/GoRest.postman_environment.json" --env-var "tokenID=Bearer %GOREST_TOKEN%" -r cli,html,junit --reporter-html-export "reports/ExecutionReport.html" --reporter-html-omitAllHeadersAndBody --reporter-junit-export "reports/TestResults.xml"
                     '''
@@ -31,8 +38,19 @@ pipeline {
 
     post {
         always {
-            junit 'reports/TestResults.xml'
-            archiveArtifacts artifacts: 'reports/ExecutionReport.html'
+            script {
+                if (fileExists('reports/TestResults.xml')) {
+                    junit 'reports/TestResults.xml'
+                } else {
+                    echo 'JUnit report was not generated'
+                }
+
+                if (fileExists('reports/ExecutionReport.html')) {
+                    archiveArtifacts artifacts: 'reports/ExecutionReport.html'
+                } else {
+                    echo 'HTML report was not generated'
+                }
+            }
         }
 
         success {
